@@ -836,7 +836,12 @@ impl App {
             self.to.desks = os::desks::watch(self.link.post(Msg::Desks));
         }
         // The second hand: a running timer, or a song that is being looked at.
-        if self.panel() != Some(&What::Home) || !self.st.cfg.home.nitro || self.st.nitro.is_none() {
+        let nitro = match self.panel() {
+            Some(What::Home) => self.st.cfg.home.nitro && self.st.nitro.is_some(),
+            Some(What::Widget(Island::Nitro)) => true,
+            _ => false,
+        };
+        if !nitro {
             self.cancel(Tick::Nitro);
         } else if !self.waiting(Tick::Nitro) {
             self.after(Tick::Nitro, 2000);
@@ -2650,9 +2655,7 @@ impl App {
         power_source_changed(before, b)
     }
     fn look_at_nitro(&self) {
-        if self.st.cfg.home.nitro {
-            let _ = self.to.nitro.send(smooth_core::nitro::Ask::Status);
-        }
+        let _ = self.to.nitro.send(smooth_core::nitro::Ask::Status);
     }
     fn refresh_power(&mut self) {
         let _ = self.to.power.send(power::Pick::Refresh);
@@ -2850,6 +2853,7 @@ impl App {
             What::Weather => self.st.forecast = 0,
             What::Widget(Island::Wallpaper) => jobs::wallpapers(&self.link),
             What::Widget(Island::Ai) => self.after(Tick::Limits, 0),
+            What::Widget(Island::Nitro) => self.look_at_nitro(),
             What::Widget(Island::ScreenTime) => {
                 self.st.screen_day = 0;
                 self.screen_time();

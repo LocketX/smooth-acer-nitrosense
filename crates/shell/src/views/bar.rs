@@ -147,7 +147,7 @@ pub fn draw(ui: &mut Ui, i: Island) {
         s.tip = match i {
             // A number alone says neither which limit it is nor whether that much is used or left.
             Island::Ai => Some(s.detail.clone()).filter(|d| !d.is_empty()),
-            Island::ShowDesktop => Some(s.label.clone()),
+            Island::ShowDesktop | Island::Nitro => Some(s.label.clone()),
             // What was left out, and which number it is.
             i if i.meter() && (upright || st.cfg.bar.meters != Meters::Full) => Some(format!("{} · {}", s.label, s.detail)),
             Island::ScreenTime | Island::Github if upright => Some([s.label.as_str(), &s.detail].join(" · ").trim_end_matches(" · ").into()),
@@ -260,6 +260,7 @@ fn whole(st: &State, i: Island, monitor: isize) -> Option<(String, Act)> {
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
         Island::ShowDesktop => Some((super::settings::island_name(i).into(), Act::ShowDesktop)),
+        Island::Nitro => Some((super::settings::island_name(i).into(), Act::Toggle(What::Widget(i)))),
         Island::Status | Island::Apps | Island::Tray | Island::Desktops => None,
     }
 }
@@ -345,6 +346,15 @@ fn sign(ui: &Ui, glyph: char, r: Rect, size: f32, col: Color) {
         ui.p.stroke(line(x, -2.8, 5.0, 5.0), 2.5 * k, w, col);
     }
     ui.p.fill(line(-5.0, 5.3, 6.5, 1.6), 0.5 * k, col);
+}
+/// The N of the Nitro series, that tall: its left side ends early, and the right one hangs lower. A thin line, like the
+/// signs of the font. A letter is not turned around where one reads from right to left.
+pub fn nitro_sign(ui: &Ui, r: Rect, size: f32, col: Color) {
+    // The right side starts below the top, so the line goes up it first and then down to its foot.
+    const N: [(f32, f32); 6] = [(0.0, 0.62), (0.0, 0.0), (1.0, 0.72), (1.0, 0.16), (1.0, 0.8), (0.62, 1.0)];
+    let width = (size / 16.0).max(1.0);
+    let (w, h) = ((size / 2.0).round(), size - width);
+    ui.p.line(&N.map(|p| (p.0 * w, p.1 * h)), r.center(w, h), width, col);
 }
 fn gauge(f: &mut Flow, v: f32, glyph: char) {
     let c = f.c;
@@ -629,6 +639,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         Island::Tray => return tray(f, st, ctx),
         Island::Desktops => return desks(f, st),
         Island::ShowDesktop => return f.add(H, |ui, r| ui.p.icon(g::SCREEN, r, 18.0, c.text)),
+        Island::Nitro => return f.add(H, |ui, r| nitro_sign(ui, r, 18.0, c.text)),
         Island::Status => {
             f.gap(6.0);
             let chunk = |f: &mut Flow, label: &str, detail: String, tip: Option<String>, act: Act, draw: &mut dyn FnMut(&mut Flow)| {
@@ -1704,6 +1715,16 @@ mod tests {
         use super::*;
         let st = State::new(Default::default(), plain());
         assert!(matches!(whole(&st, Island::ShowDesktop, 0), Some((_, Act::ShowDesktop))));
+    }
+    #[test]
+    fn the_nitro_button_is_as_round_as_the_one_for_the_desktop() {
+        use super::*;
+        let sh = smooth_compose::Gfx::fonts().unwrap();
+        let st = State::new(Default::default(), plain());
+        let ctx = Ctx { apps: 0, monitor: 0, w: 1920.0, h: 1080.0 };
+        assert_eq!(st.cfg.bar.zone(Island::Nitro), None, "only for those who want it");
+        assert!(matches!(whole(&st, Island::Nitro, 0), Some((_, Act::Toggle(What::Widget(Island::Nitro))))));
+        assert_eq!([Island::Nitro, Island::ShowDesktop].map(|i| size(&st, &sh, ctx, i)), [(H, H); 2]);
     }
 
     #[test]

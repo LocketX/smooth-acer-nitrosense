@@ -411,14 +411,13 @@ pub(super) fn transport_keys(
 }
 
 fn nitro(ui: &mut Ui, r: Rect) {
-    use smooth_core::nitro::Profile;
     let (st, c) = (ui.st, ui.c);
     let Some(n) = &st.nitro else { return };
     ui.card(r);
     let mut a = r.inset(10.0, 8.0);
     let mut top = a.cut_top(28.0);
     a.cut_top(6.0);
-    ui.p.icon(g::SPEED, top.cut_left(24.0), 15.0, c.dim);
+    super::bar::nitro_sign(ui, top.cut_left(24.0), 16.0, c.dim);
     top.cut_left(4.0);
     let part = |name: &str, heat: Option<u16>, fan: Option<u16>| {
         let heat = heat.map_or("–".into(), |t| format!("{t} °C"));
@@ -428,6 +427,11 @@ fn nitro(ui: &mut Ui, r: Rect) {
     let w = ui.p.measure(&now, 11.5, 400) + 4.0;
     ui.right(&now, top.cut_right(w), 11.5, 400, c.dim);
     ui.text("Nitro", top, 13.0, 600, c.text);
+    profiles(ui, a.cut_top(38.0), n);
+}
+/// The profiles to choose from.
+pub fn profiles(ui: &mut Ui, r: Rect, n: &smooth_core::nitro::Reading) {
+    use smooth_core::nitro::Profile;
     let name = |p: Profile| match p {
         Profile::Eco => "Eco",
         Profile::Quiet => tr("Quiet"),
@@ -435,7 +439,7 @@ fn nitro(ui: &mut Ui, r: Rect) {
         Profile::Performance => tr("Performance"),
     };
     let items: Vec<_> = n.can.iter().map(|p| (name(*p).to_string(), n.profile == Some(*p), Act::Nitro(*p))).collect();
-    ui.segments(a.cut_top(38.0), &items);
+    ui.segments(r, &items);
 }
 
 fn timer(ui: &mut Ui, r: Rect) {

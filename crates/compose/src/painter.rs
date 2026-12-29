@@ -499,6 +499,19 @@ impl<'a> Painter<'a> {
             unsafe { self.dc.FillGeometry(&g, &b, None) }
         }
     }
+    /// A line through these points, counted from the corner of `a`.
+    pub fn line(&self, points: &[(f32, f32)], a: Rect, width: f32, col: Color) {
+        let Some((first, rest)) = points.split_first() else { return };
+        let a = self.at(a);
+        let g = self.path(|s| unsafe {
+            s.BeginFigure(v2(a.x + first.0, a.y + first.1), D2D1_FIGURE_BEGIN_HOLLOW);
+            rest.iter().for_each(|p| s.AddLine(v2(a.x + p.0, a.y + p.1)));
+            s.EndFigure(D2D1_FIGURE_END_OPEN);
+        });
+        if let (Some(g), Some(b)) = (g, self.brush(col)) {
+            unsafe { self.dc.DrawGeometry(&g, &b, width, &self.gfx.shared.round) }
+        }
+    }
     #[allow(clippy::too_many_arguments)]
     pub fn ring(&self, x: f32, y: f32, radius: f32, width: f32, value: f32, col: Color, track: Color) {
         self.arc(x, y, radius, width, 0.0, 1.0, track);

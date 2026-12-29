@@ -227,6 +227,8 @@ pub enum Island {
     Tray,
     Desktops,
     ShowDesktop,
+    /// The profiles of an Acer Nitro.
+    Nitro,
 }
 
 impl Island {
@@ -246,6 +248,7 @@ impl Island {
         Island::Tray,
         Island::Desktops,
         Island::ShowDesktop,
+        Island::Nitro,
     ];
     /// Those that measure the computer.
     pub fn meter(self) -> bool {

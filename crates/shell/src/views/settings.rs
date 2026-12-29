@@ -328,6 +328,7 @@ pub fn island_name(i: Island) -> &'static str {
         Island::ScreenTime => tr("Screen time"),
         Island::Wallpaper => tr("Wallpaper"),
         Island::ShowDesktop => tr("Show desktop"),
+        Island::Nitro => "Nitro",
     }
 }
 
@@ -756,6 +757,8 @@ fn islands(l: &mut List) {
             .collect();
         match i {
             Island::Tray if !cfg.bar.has_tray() => {}
+            // Of no use on any other computer, but it can always be taken off again.
+            Island::Nitro if st.nitro.is_none() && now.is_none() => {}
             _ => {
                 let sub = l.room(i);
                 l.pick(island_name(i), sub, &places)

@@ -45,6 +45,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
             Island::Ai => (404.0, (PAD * 2.0 + 34.0 + if plans(st).next().is_none() { 210.0 } else { plans_height(st) }).min(max)),
             Island::Github => (400.0, 260.0),
             Island::ScreenTime => (350.0, PAD * 2.0 + 40.0 + 60.0 + 118.0 + 8.0 + 6.0 * 38.0),
+            Island::Nitro => (400.0, PAD * 2.0 + 30.0 + 38.0 + 10.0 + 64.0),
             Island::Wallpaper => (440.0, 460.0f32.min(max)),
             Island::Tray => super::quick::tray_size(st, ctx),
             Island::Apps => {
@@ -160,6 +161,7 @@ pub fn draw(ui: &mut Ui, w: &What) {
         }
         Island::Ai => limits(ui, a),
         Island::Github => github(ui, a),
+        Island::Nitro => nitro(ui, a),
         Island::ScreenTime => screen(ui, a),
         Island::Wallpaper => {
             title(ui, &mut a, tr("Wallpaper"), "");
@@ -230,6 +232,26 @@ fn lately(ui: &mut Ui, a: &mut Rect, load: f32, loads: &std::collections::VecDeq
     r = r.inset(14.0, 12.0);
     ui.text(&percent(load), r.cut_left(86.0), 26.0, 600, ui.c.text);
     curve(ui, r, loads, 60, 2.0);
+}
+/// The profiles of an Acer Nitro, and how warm it is.
+fn nitro(ui: &mut Ui, mut a: Rect) {
+    let (st, c) = (ui.st, ui.c);
+    title(ui, &mut a, "Nitro", "");
+    let Some(n) = &st.nitro else {
+        return ui.empty(a, g::SPEED, "Nitro is not available", "The Nitro helper does not answer");
+    };
+    super::home::profiles(ui, a.cut_top(38.0), n);
+    a.cut_top(10.0);
+    for (r, (name, heat, fan)) in a.columns(2, 10.0).into_iter().zip([("CPU", n.cpu, n.cpu_fan), ("GPU", n.gpu, n.gpu_fan)]) {
+        ui.card(r);
+        let mut q = r.inset(14.0, 0.0);
+        let says = [name.into(), fan.map_or("–".into(), |f| format!("{f} RPM"))];
+        let heat = heat.map_or("–".into(), |t| format!("{t} °C"));
+        let w = ui.p.measure(&heat, 20.0, 600) + 4.0;
+        ui.right(&heat, q.cut_right(w), 20.0, 600, c.text);
+        ui.text(&says[0], rect(q.x, q.cy() - 19.0, q.w, 19.0), 13.0, 600, c.text);
+        ui.text(&says[1], rect(q.x, q.cy() + 1.0, q.w, 18.0), 12.0, 400, c.dim);
+    }
 }
 fn big(ui: &mut Ui, a: &mut Rect, v: f32, what: &str) {
     let c = ui.c;

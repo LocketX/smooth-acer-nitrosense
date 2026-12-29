@@ -15,7 +15,10 @@ The home panel, which opens when you click the pill, gets a Nitro section:
 - switch between the profiles **Eco**, **Quiet**, **Balanced** and **Performance**, without NitroSense being open;
 - see the temperatures and fan speeds of the processor and the graphics card, updated every two seconds while the panel is open.
 
-A graphics card that sleeps has no temperature and shows “–”. The section can be hidden under *Settings → Home panel*.
+The same is available as a round button on the bar, beside *Show desktop*: choose a place for **Nitro** under *Settings → Islands*.
+A click on it opens the profiles and temperatures.
+
+A graphics card that sleeps has no temperature and shows “–”. The section in the home panel can be hidden under *Settings → Home panel*.
 
 **There is no fan control.** The fans stay with the laptop, which adjusts them to the profile.
 

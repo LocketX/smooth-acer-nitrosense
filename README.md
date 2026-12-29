@@ -3,6 +3,79 @@
 <p align="center">A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>
 <p align="center"><a href="https://github.com/fursonek/smooth/releases/latest">Download</a> · <a href="https://discord.gg/ypYdthMUR6">Discord</a> · <a href="CHANGELOG.md">What is new</a></p>
 
+> **This is an unofficial fork of [Smooth](https://github.com/fursonek/smooth)** that adds controls for an Acer Nitro laptop.
+> It is not affiliated with Acer or with the authors of Smooth. The *Download* link above leads to the original, without them.
+
+## Acer Nitro controls
+
+<img src="docs/images/nitro.png" width="300" align="right" alt="The home panel with a Nitro section: temperatures, fan speeds and the profiles Eco, Quiet, Balanced and Performance">
+
+The home panel, which opens when you click the pill, gets a Nitro section:
+
+- switch between the profiles **Eco**, **Quiet**, **Balanced** and **Performance**, without NitroSense being open;
+- see the temperatures and fan speeds of the processor and the graphics card, updated every two seconds while the panel is open.
+
+A graphics card that sleeps has no temperature and shows “–”. The section can be hidden under *Settings → Home panel*.
+
+**There is no fan control.** The fans stay with the laptop, which adjusts them to the profile.
+
+### Supported laptop
+
+Only the **Acer Nitro V 15 ANV15-51**, tried with BIOS 1.60 on Windows 11. Acer does not document this interface, and other models may
+understand the same numbers differently, so the helper refuses to run on them. Use it at your own risk.
+
+### How it works
+
+The firmware answers administrators only, and Smooth does not run as one. So there is a small helper, `smooth-nitro-helper.exe`, which
+Windows starts with the computer, as SYSTEM. It listens on a local pipe that only your account and administrators can open, takes
+no connections from the network, and can change a single setting: the profile. Without it, Smooth works as usual and the section is not there.
+
+### Setting it up
+
+There are no ready-made programs here; you build them yourself. You need [Git](https://git-scm.com), [Rust](https://rustup.rs) and the Visual Studio C++ build tools.
+Use a folder with a short path, such as `C:\src`, because the linker fails when paths get too long. In PowerShell:
+
+```powershell
+git clone https://github.com/LocketX/smooth-acer-nitrosense
+cd smooth-acer-nitrosense
+cargo build --release -p smooth-shell -p smooth-nitro-helper
+```
+
+Install the helper. Windows asks for permission:
+
+```powershell
+Copy-Item target\release\smooth-nitro-helper.exe crates\nitro\
+powershell -ExecutionPolicy Bypass -File crates\nitro\Install-NitroHelper.ps1
+```
+
+Then install Smooth itself. This replaces a Smooth you have already installed and keeps its settings:
+
+```powershell
+.\target\release\smooth.exe --install
+```
+
+Good to know:
+
+- **Do not update from inside Smooth.** That installs the original, without the Nitro section. Update this copy with `git pull` and build it again.
+- NitroSense can stay installed. If both change the profile, the last one wins.
+
+### Removing it
+
+The helper, from the same folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File crates\nitro\Install-NitroHelper.ps1 -Uninstall
+```
+
+Smooth is removed under *Installed apps* in the settings of Windows. To go back to the original instead, install it from
+[its releases](https://github.com/fursonek/smooth/releases/latest).
+
+<br clear="right">
+
+---
+
+*From here on, this is the README of the original Smooth.*
+
 ![Dark theme: quick settings, home panel and Start above the bar](docs/images/dark.jpg)
 
 Smooth takes the place of the taskbar, the Start menu, Alt+Tab and the quick settings. It is one native program

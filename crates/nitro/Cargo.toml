@@ -1,0 +1,15 @@
+[package]
+name = "smooth-nitro-helper"
+description = "Asks the firmware of an Acer Nitro on behalf of Smooth, which does not run as administrator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+smooth-core.workspace = true
+windows = { workspace = true, features = ["Win32_Security_Authorization", "Win32_System_Pipes", "Win32_System_Rpc", "Win32_System_Wmi"] }
+
+[dev-dependencies]
+smooth-platform.workspace = true

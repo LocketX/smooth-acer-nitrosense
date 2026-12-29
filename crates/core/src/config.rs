@@ -944,6 +944,8 @@ pub struct Home {
     pub media: bool,
     /// The pill shows a new song for a moment, whatever else it has to say.
     pub new_songs: bool,
+    /// The performance profiles of an Acer Nitro, if there is one.
+    pub nitro: bool,
     pub timer: bool,
     pub stash: bool,
     pub todo: bool,
@@ -1224,6 +1226,7 @@ impl Default for Home {
         Self {
             media: true,
             new_songs: false,
+            nitro: true,
             timer: true,
             stash: true,
             todo: true,

@@ -435,6 +435,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
         ],
         Page::Home => &[
             "home.media",
+            "home.nitro",
             "home.timer",
             "home.stash",
             "home.todo",
@@ -985,6 +986,9 @@ fn home(l: &mut List) {
     let cfg = &st.cfg;
     l.section(tr("What the pill opens"));
     l.toggle(tr("Music"), "", cfg.home.media, |c| c.home.media ^= true);
+    if st.nitro.is_some() || !cfg.home.nitro {
+        l.toggle("Acer Nitro", "", cfg.home.nitro, |c| c.home.nitro ^= true);
+    }
     l.toggle(tr("Timer and focus"), "", cfg.home.timer, |c| c.home.timer ^= true);
     l.toggle(tr("Stash"), tr("Remembers what you copied"), cfg.home.stash, |c| c.home.stash ^= true);
     l.toggle(tr("To do"), "", cfg.home.todo, |c| c.home.todo ^= true);

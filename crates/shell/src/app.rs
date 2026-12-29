@@ -62,6 +62,8 @@ pub enum Tick {
     /// The next second on the clock of the bar.
     Clock,
     Stats,
+    /// Temperatures and fans, while the home panel shows them.
+    Nitro,
     /// Something the pill shows has run out.
     Pill,
     /// The pause was more than the gap between two songs.
@@ -235,6 +237,7 @@ pub struct Services {
     pub desks: Option<os::desks::Watch>,
     pub light: Sender<power::Cmd>,
     pub power: Sender<power::Pick>,
+    pub nitro: Sender<smooth_core::nitro::Ask>,
     pub stats: Sender<Option<stats::Ask>>,
     pub clips: Sender<()>,
     pub loader: Loader,
@@ -465,6 +468,7 @@ impl App {
             desks: None,
             light: power::brightness(link.post(Msg::Screens)),
             power: power::schemes(link.post(Msg::Schemes)),
+            nitro: os::nitro::start(link.post(Msg::Nitro)),
             stats: jobs::stats(&link),
             clips: jobs::clips(&link),
             loader: Loader::new(&link),
@@ -832,6 +836,11 @@ impl App {
             self.to.desks = os::desks::watch(self.link.post(Msg::Desks));
         }
         // The second hand: a running timer, or a song that is being looked at.
+        if self.panel() != Some(&What::Home) || !self.st.cfg.home.nitro || self.st.nitro.is_none() {
+            self.cancel(Tick::Nitro);
+        } else if !self.waiting(Tick::Nitro) {
+            self.after(Tick::Nitro, 2000);
+        }
         let card = self.music_card();
         let playing = self.st.track.as_ref().is_some_and(|t| t.playing);
         let running = self.st.timer.as_ref().filter(|t| t.paused.is_none()).map(|t| t.left());
@@ -955,6 +964,7 @@ impl App {
                 let t = self.next_track.take();
                 self.track(t);
             }
+            Tick::Nitro => self.look_at_nitro(),
             Tick::Pill => {
                 let now = Instant::now();
                 // A card stays while it is pointed at.
@@ -1653,6 +1663,12 @@ impl App {
                     self.dirty |= topic::POWER;
                 }
             }
+            Msg::Nitro(v) => {
+                if st.nitro != v {
+                    st.nitro = v;
+                    self.dirty |= topic::NITRO;
+                }
+            }
             Msg::InUse(v) => {
                 st.in_use = v;
                 self.dirty |= topic::PRIVACY;
@@ -2082,6 +2098,7 @@ impl App {
         // Both take a while to answer, and the panel that shows them should open complete.
         let _ = self.to.light.send(power::Cmd::Refresh);
         let _ = self.to.power.send(power::Pick::Refresh);
+        self.look_at_nitro();
         Ok(())
     }
     /// Screens came, went or changed size.
@@ -2632,6 +2649,11 @@ impl App {
         }
         power_source_changed(before, b)
     }
+    fn look_at_nitro(&self) {
+        if self.st.cfg.home.nitro {
+            let _ = self.to.nitro.send(smooth_core::nitro::Ask::Status);
+        }
+    }
     fn refresh_power(&mut self) {
         let _ = self.to.power.send(power::Pick::Refresh);
         let _ = self.to.light.send(power::Cmd::Refresh);
@@ -2800,6 +2822,7 @@ impl App {
                 self.st.day = self.st.today();
                 self.st.unfolded = None;
                 self.st.now = util::local_now();
+                self.look_at_nitro();
             }
             What::Quick(q) => {
                 let _ = self.to.power.send(power::Pick::Refresh);

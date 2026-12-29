@@ -369,6 +369,7 @@ pub enum Act {
     Keyboard(isize),
     Mode(os::power::Mode),
     Plan(u128),
+    Nitro(smooth_core::nitro::Profile),
     Tray(usize),
     TrayMenu(usize),
     Wallpaper(String),
@@ -674,6 +675,8 @@ pub struct State {
     /// Whether night light is on, if we can tell.
     pub night: Option<bool>,
     pub plans: Vec<os::power::Plan>,
+    /// `None` without an Acer Nitro and its helper.
+    pub nitro: Option<smooth_core::nitro::Reading>,
     pub in_use: os::privacy::InUse,
     /// The drives that can be pulled out, and the numbers of those that somebody wants to.
     pub drives: Vec<os::drives::Drive>,
@@ -895,6 +898,7 @@ impl State {
             plans: vec![],
             drives: vec![],
             ejecting: vec![],
+            nitro: None,
             in_use: Default::default(),
             keyboard: Default::default(),
             keyboard_until: None,

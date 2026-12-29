@@ -47,6 +47,7 @@ fn weeks(st: &State) -> usize {
 /// What there is room for.
 struct Parts {
     media: bool,
+    nitro: bool,
     timer: bool,
     /// How tall the list under the tabs is.
     list: Option<f32>,
@@ -57,6 +58,9 @@ impl Parts {
         let mut y = PAD + 50.0 + 12.0;
         if self.media {
             y += 116.0 + 10.0;
+        }
+        if self.nitro {
+            y += 88.0 + 10.0;
         }
         if self.timer {
             y += 52.0 + 10.0;
@@ -75,10 +79,10 @@ impl Parts {
 /// list gets shorter. What is above the calendar leaves only for the whole month, and is back when that is closed.
 fn parts(st: &State, ctx: Ctx) -> Parts {
     let (h, room) = (&st.cfg.home, crate::layout::room(st, ctx));
-    let mut p = Parts { media: h.media && st.track.is_some(), timer: h.timer, list: tab(st).map(|_| SHORT), events: 1 };
+    let mut p = Parts { media: h.media && st.track.is_some(), nitro: h.nitro && st.nitro.is_some(), timer: h.timer, list: tab(st).map(|_| SHORT), events: 1 };
     if h.calendar && st.month {
         // As for the longest month, so that nothing comes and goes from one to the next.
-        let leaving: [fn(&mut Parts); 3] = [|p| p.list = None, |p| p.timer = false, |p| p.media = false];
+        let leaving: [fn(&mut Parts); 4] = [|p| p.list = None, |p| p.timer = false, |p| p.nitro = false, |p| p.media = false];
         for leave in leaving {
             if p.height(st, 6) > room {
                 leave(&mut p);
@@ -86,6 +90,8 @@ fn parts(st: &State, ctx: Ctx) -> Parts {
         }
     }
     let weeks = weeks(st);
+    // On a low screen the field at the end matters more.
+    p.nitro &= p.height(st, weeks) <= room;
     let more = ((room - p.height(st, weeks)) / EVENT).max(0.0) as usize;
     p.events = st.agenda(st.day).len().min(EVENTS).min(1 + more).max(1);
     let most = SHORT + room - p.height(st, weeks);
@@ -157,6 +163,10 @@ pub fn draw(ui: &mut Ui) {
 
     if parts.media {
         media(ui, a.cut_top(116.0));
+        a.cut_top(10.0);
+    }
+    if parts.nitro {
+        nitro(ui, a.cut_top(88.0));
         a.cut_top(10.0);
     }
     if parts.timer {
@@ -398,6 +408,34 @@ pub(super) fn transport_keys(
     if let Some(cmd) = next {
         ui.icon_button(n, g::NEXT, tr("Next"), Act::Media(cmd));
     }
+}
+
+fn nitro(ui: &mut Ui, r: Rect) {
+    use smooth_core::nitro::Profile;
+    let (st, c) = (ui.st, ui.c);
+    let Some(n) = &st.nitro else { return };
+    ui.card(r);
+    let mut a = r.inset(10.0, 8.0);
+    let mut top = a.cut_top(28.0);
+    a.cut_top(6.0);
+    ui.p.icon(g::SPEED, top.cut_left(24.0), 15.0, c.dim);
+    top.cut_left(4.0);
+    let part = |name: &str, heat: Option<u16>, fan: Option<u16>| {
+        let heat = heat.map_or("–".into(), |t| format!("{t} °C"));
+        format!("{name} {heat}{}", fan.map_or(String::new(), |f| format!(" · {f} RPM")))
+    };
+    let now = format!("{}     {}", part("CPU", n.cpu, n.cpu_fan), part("GPU", n.gpu, n.gpu_fan));
+    let w = ui.p.measure(&now, 11.5, 400) + 4.0;
+    ui.right(&now, top.cut_right(w), 11.5, 400, c.dim);
+    ui.text("Nitro", top, 13.0, 600, c.text);
+    let name = |p: Profile| match p {
+        Profile::Eco => "Eco",
+        Profile::Quiet => tr("Quiet"),
+        Profile::Balanced => tr("Balanced"),
+        Profile::Performance => tr("Performance"),
+    };
+    let items: Vec<_> = n.can.iter().map(|p| (name(*p).to_string(), n.profile == Some(*p), Act::Nitro(*p))).collect();
+    ui.segments(a.cut_top(38.0), &items);
 }
 
 fn timer(ui: &mut Ui, r: Rect) {
@@ -752,6 +790,24 @@ mod tests {
         assert_eq!(all, Some(vec![1, 3, 4, 5]), "what cannot be seen goes as well");
         st.unfolded = st.note_rows()[0].group.clone();
         assert_eq!(shown(&st), [1, 3, 4, 5, 2]);
+    }
+    #[test]
+    fn a_nitro_shows_its_profiles_where_there_is_room() {
+        use smooth_core::nitro::{Profile, Reading};
+        let easel = Easel::new();
+        let mut st = state();
+        let offers = |st: &State, h: f32| {
+            let out = easel.draw(st, screen(h), size(st, screen(h)), draw);
+            out.spots.iter().filter_map(|s| if let Act::Nitro(p) = s.act { Some((p, s.role == Role::Radio(true))) } else { None }).collect::<Vec<_>>()
+        };
+        let without = size(&st, screen(1080.0)).1;
+        assert!(offers(&st, 1080.0).is_empty(), "no helper, nothing to show");
+        st.nitro = Some(Reading { profile: Some(Profile::Quiet), can: Profile::ALL.to_vec(), ..Default::default() });
+        assert_eq!(offers(&st, 1080.0), Profile::ALL.map(|p| (p, p == Profile::Quiet)));
+        assert_eq!(size(&st, screen(1080.0)).1, without + 98.0);
+        assert!(offers(&st, 560.0).is_empty(), "the calendar would be cut off");
+        st.cfg.home.nitro = false;
+        assert!(offers(&st, 1080.0).is_empty());
     }
     #[test]
     fn a_typed_time_has_one_button_to_start_it() {

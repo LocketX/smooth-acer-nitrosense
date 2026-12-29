@@ -629,6 +629,13 @@ impl App {
                 let _ = self.to.power.send(power::Pick::Plan(id));
                 self.dirty |= topic::POWER;
             }
+            Act::Nitro(p) => {
+                if let Some(n) = &mut self.st.nitro {
+                    n.profile = Some(p);
+                }
+                let _ = self.to.nitro.send(smooth_core::nitro::Ask::Set(p));
+                self.dirty |= topic::NITRO;
+            }
 
             Act::Tray(i) => {
                 let again = self.tray_click.take().is_some_and(|(k, t)| k == i && t.elapsed() < tray::double_click_time());

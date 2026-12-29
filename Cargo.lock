@@ -156,6 +156,15 @@ name = "smooth-motion"
 version = "0.7.1"
 
 [[package]]
+name = "smooth-nitro-helper"
+version = "0.7.1"
+dependencies = [
+ "smooth-core",
+ "smooth-platform",
+ "windows",
+]
+
+[[package]]
 name = "smooth-platform"
 version = "0.7.1"
 dependencies = [

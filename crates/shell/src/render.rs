@@ -1102,6 +1102,8 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     st.can_hibernate = true;
     st.night = Some(true);
     st.plans = vec![os::power::Plan { id: 1, name: "Balanced".into(), active: true }, os::power::Plan { id: 2, name: "High performance".into(), active: false }];
+    use smooth_core::nitro::{Profile, Reading};
+    st.nitro = Some(Reading { profile: Some(Profile::Balanced), can: Profile::ALL.to_vec(), cpu: Some(72), gpu: Some(59), cpu_fan: Some(4409), gpu_fan: Some(4015) });
     const GB: u64 = 1 << 30;
     let disk = |letter, label: &str, free, total, busy| os::stats::Disk { letter, label: label.into(), free: free * GB, total: total * GB, busy };
     let gpu = |id, name: &str, load, used, total, celsius| os::stats::Gpu { id, name: name.into(), load, used, total, celsius };

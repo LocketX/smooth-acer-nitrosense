@@ -62,6 +62,20 @@ Good to know:
 - **Do not update from inside Smooth.** That installs the original, without the Nitro section. Update this copy with `git pull` and build it again.
 - NitroSense can stay installed. If both change the profile, the last one wins.
 
+### Optional: keep NitroSense from starting by itself
+
+NitroSense starts whenever you sign in, and Smooth does not need it. To save the memory it takes, turn off the task that starts it, in a
+PowerShell that runs as administrator:
+
+```powershell
+schtasks /Change /TN "\NitroSenseLauncher" /DISABLE
+```
+
+It stays installed, and you can still open it from the Start menu. `/ENABLE` instead of `/DISABLE` undoes this. An update of NitroSense may turn it on again.
+
+Not tried yet: whether the Nitro key still opens it, and whether your own fan curves and keyboard lights from NitroSense are applied before you open it.
+Leave the services of Acer alone; other keys and lights may depend on them.
+
 ### Removing it
 
 The helper, from the same folder:
